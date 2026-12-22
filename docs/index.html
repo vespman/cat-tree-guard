@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cat Tree Guard</title>
+<style>
+  :root { --bg:#0f1417; --card:#192127; --fg:#e8eef2; --mut:#8a9aa5; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --acc:#38bdf8; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; background:var(--bg); color:var(--fg);
+         font:15px/1.4 -apple-system, system-ui, sans-serif;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  main { max-width:900px; margin:0 auto; padding:12px; }
+  h1 { font-size:20px; margin:4px 0 10px; }
+  .tabs { display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:6px; }
+  .tabs button { flex:0 0 auto; }
+  button, input, select { font:inherit; color:var(--fg); background:#26313a; border:1px solid #33414c; border-radius:999px; padding:8px 14px; }
+  button.on { background:var(--acc); color:#04202e; border-color:var(--acc); }
+  button.danger { background:#5b2328; }
+  input[type=range] { width:100%; padding:0; }
+  .card { background:var(--card); border-radius:14px; padding:12px; margin:10px 0; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; }
+  .stat b { display:block; font-size:22px; } .stat span { color:var(--mut); font-size:12px; }
+  svg { width:100%; height:auto; display:block; touch-action:none; background:#12202a; border-radius:12px; }
+  .cat { touch-action:none; cursor:grab; }
+  #log { max-height:260px; overflow:auto; margin:0; padding:0; list-style:none; }
+  #log li { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #26313a; }
+  .k-motion,.k-tug { color:var(--bad); } .k-test { color:var(--warn); }
+  .pill { padding:2px 10px; border-radius:999px; background:#26313a; font-size:12px; }
+  .pill.ok { background:#14532d; } .pill.bad { background:#7f1d1d; }
+  .hidden { display:none !important; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #fanblades { transform-origin:0 0; }
+  .burst #fanblades { animation:spin .15s linear infinite; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🐈‍⬛ Cat Tree Guard <span id="conn" class="pill">…</span></h1>
+
+  <div class="tabs" id="tabs">
+    <button data-tab="live" class="on">Live</button>
+    <button data-tab="log">Detections</button>
+    <button data-tab="settings">Settings</button>
+    <button data-tab="diag">Diagnostics</button>
+  </div>
+
+  <section id="tab-live">
+    <div class="card">
+      <svg id="scene" viewBox="0 0 800 440" role="img" aria-label="Christmas tree with sensor and two cats">
+        <rect x="0" y="380" width="800" height="60" fill="#2a3a30"/>
+        <!-- tree -->
+        <g id="tree">
+          <rect x="95" y="330" width="30" height="55" fill="#6b4423"/>
+          <polygon points="110,40 30,170 190,170" fill="#15803d"/>
+          <polygon points="110,110 15,250 205,250" fill="#16a34a"/>
+          <polygon points="110,190 0,340 220,340" fill="#15803d"/>
+          <circle cx="110" cy="40" r="8" fill="#fde047"/>
+          <circle cx="70" cy="150" r="6" fill="#ef4444"/><circle cx="150" cy="230" r="6" fill="#60a5fa"/><circle cx="60" cy="300" r="6" fill="#fbbf24"/>
+        </g>
+        <!-- guard box -->
+        <g transform="translate(230,300)">
+          <rect width="70" height="80" rx="8" fill="#334155"/>
+          <circle cx="35" cy="20" r="10" fill="#0f172a"/>
+          <circle id="pixels" cx="18" cy="55" r="7" fill="#222"/><circle cx="35" cy="55" r="7" fill="#222" class="px"/><circle cx="52" cy="55" r="7" fill="#222" class="px"/>
+          <g id="fan" transform="translate(35,-18)"><g id="fanblades">
+            <ellipse rx="22" ry="5" fill="#94a3b8"/><ellipse rx="5" ry="22" fill="#94a3b8"/></g></g>
+        </g>
+        <!-- threshold line -->
+        <line id="thr" x1="0" y1="60" x2="0" y2="385" stroke="#fbbf24" stroke-dasharray="6 6" stroke-width="2"/>
+        <text id="thrLabel" y="55" fill="#fbbf24" font-size="16" text-anchor="middle"></text>
+        <!-- cats -->
+        <g id="jumper" class="cat" transform="translate(600,380)">
+          <ellipse cx="0" cy="-30" rx="38" ry="32" fill="#16181d"/>
+          <ellipse cx="0" cy="-22" rx="16" ry="22" fill="#fff"/>
+          <circle cx="0" cy="-78" r="26" fill="#16181d"/>
+          <polygon points="-24,-92 -16,-116 -6,-96" fill="#16181d"/><polygon points="24,-92 16,-116 6,-96" fill="#16181d"/>
+          <ellipse cx="0" cy="-70" rx="12" ry="10" fill="#fff"/>
+          <circle cx="-9" cy="-82" r="3.5" fill="#facc15"/><circle cx="9" cy="-82" r="3.5" fill="#facc15"/>
+          <ellipse cx="-14" cy="-2" rx="9" ry="5" fill="#fff"/><ellipse cx="14" cy="-2" rx="9" ry="5" fill="#fff"/>
+          <path d="M38,-20 Q70,-30 62,-70" stroke="#16181d" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <circle cx="62" cy="-70" r="6" fill="#fff"/>
+          <text y="22" fill="#cbd5e1" font-size="14" text-anchor="middle">Jumper</text>
+        </g>
+        <g id="jellybean" class="cat" transform="translate(720,380)">
+          <ellipse cx="0" cy="-30" rx="38" ry="32" fill="#7b8794"/>
+          <ellipse cx="0" cy="-22" rx="16" ry="22" fill="#fff"/>
+          <circle cx="0" cy="-78" r="26" fill="#7b8794"/>
+          <polygon points="-24,-92 -16,-116 -6,-96" fill="#7b8794"/><polygon points="24,-92 16,-116 6,-96" fill="#7b8794"/>
+          <ellipse cx="0" cy="-70" rx="12" ry="10" fill="#fff"/>
+          <circle cx="-9" cy="-82" r="3.5" fill="#84cc16"/><circle cx="9" cy="-82" r="3.5" fill="#84cc16"/>
+          <ellipse cx="-14" cy="-2" rx="9" ry="5" fill="#fff"/><ellipse cx="14" cy="-2" rx="9" ry="5" fill="#fff"/>
+          <path d="M38,-20 Q70,-30 62,-70" stroke="#7b8794" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <circle cx="62" cy="-70" r="6" fill="#fff"/>
+          <text y="22" fill="#cbd5e1" font-size="14" text-anchor="middle">Jellybean</text>
+        </g>
+      </svg>
+      <div class="row" id="demoHint" style="margin-top:8px;color:var(--mut)">Demo: drag the cats toward the tree, or tug a branch.</div>
+    </div>
+    <div class="card grid">
+      <div class="stat"><b id="sDist">–</b><span>distance (cm)</span></div>
+      <div class="stat"><b id="sVib">–</b><span>vibration (g)</span></div>
+      <div class="stat"><b id="sState">–</b><span>state</span></div>
+      <div class="stat"><b id="sToday">0</b><span>detections today</span></div>
+    </div>
+    <div class="card row">
+      <button id="bArm">Arm</button>
+      <button id="bTest">Test burst</button>
+      <button id="bTug" class="demo-only">Tug branch</button>
+    </div>
+  </section>
+
+  <section id="tab-log" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><b>Detections by hour (24h)</b><button id="bClear" class="danger">Clear</button></div>
+      <svg id="hours" viewBox="0 0 480 90" style="touch-action:auto"></svg>
+    </div>
+    <div class="card"><ul id="log"></ul></div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <div class="row">
+        <button id="mDemo" class="on">Demo</button>
+        <button id="mDevice">Real Arduino</button>
+      </div>
+      <div id="deviceBox" class="hidden" style="margin-top:10px">
+        <div class="row"><input id="ip" placeholder="Arduino IP e.g. 192.168.1.50" inputmode="decimal" style="flex:1">
+        <button id="bConnect">Connect</button></div>
+        <p style="color:var(--mut);font-size:13px">Browsers block https pages from calling http devices. Open <code>http://&lt;arduino-ip&gt;/</code> directly instead — the Arduino loads this same UI and auto-connects.</p>
+      </div>
+    </div>
+    <div class="card">
+      <label>Trigger distance: <b id="thrVal"></b> cm</label>
+      <input id="thrIn" type="range" min="15" max="95" step="1">
+      <div class="row" style="margin-top:10px">
+        <span>Mode:</span>
+        <button data-m="0">Full</button><button data-m="1">Silent</button><button data-m="2">Night</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-diag" class="hidden"><div class="card"><pre id="diag" style="white-space:pre-wrap;margin:0"></pre></div></section>
+</main>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const MODES = ["full", "silent", "night"];
+
+/* ---------- Backends: both expose the same JSON as the Arduino firmware ---------- */
+class SimBackend {
+  constructor() {
+    this.s = { armed:true, mode:"full", threshold_cm:50, distance_cm:-1, vibration:0, bursting:false, events:[] };
+    this.t0 = performance.now(); this.id = 0; this.burstStart = 0; this.lastEnd = -1e9; this.tug = 0;
+    this.cats = [{x:600}, {x:720}]; // svg px; scene scale: 1 cm = 3.5 px from box edge (x=300)
+    setInterval(() => this.tick(), 100);
+  }
+  now() { return performance.now() - this.t0; }
+  log(kind, value) { this.s.events.push({ id:++this.id, t:Math.round(this.now()), kind, value }); if (this.s.events.length > 30) this.s.events.shift(); }
+  burst(why, v) { this.log(why, v); this.s.bursting = true; this.burstStart = this.now(); }
+  tick() {
+    const s = this.s, n = this.now();
+    const nearest = Math.min(...this.cats.map(c => c.x));
+    s.distance_cm = Math.max(0, Math.round((nearest - 300) / 3.5));
+    s.vibration = this.tug; this.tug = 0;
+    if (s.bursting && n - this.burstStart >= 2500) { s.bursting = false; this.lastEnd = n; }
+    if (!s.bursting && s.armed && n - this.lastEnd >= 6000) {
+      if (s.distance_cm < s.threshold_cm) this.burst("motion", s.distance_cm);
+      else if (s.vibration > 0.35) this.burst("tug", Math.round(s.vibration * 100));
+    }
+  }
+  snapshot() { return { ...this.s, uptime_ms: Math.round(this.now()), events: [...this.s.events] }; }
+  async status() { return this.snapshot(); }
+  async cmd(path, p) {
+    if (path === "arm") { this.s.armed = p.on === 1; this.log(this.s.armed ? "arm" : "disarm", 0); }
+    if (path === "mode") { this.s.mode = MODES[p.m]; this.log(this.s.mode, 0); }
+    if (path === "threshold") this.s.threshold_cm = p.cm;
+    if (path === "test") this.burst("test", 0);
+    return this.snapshot();
+  }
+}
+class DeviceBackend {
+  constructor(base) { this.base = base; }
+  async get(path) {
+    const r = await fetch(this.base + path, { cache:"no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }
+  status() { return this.get("/api/status"); }
+  cmd(path, p) { return this.get("/api/" + path + "?" + new URLSearchParams(p)); }
+}
+
+/* ---------- State ---------- */
+const sim = new SimBackend();
+let backend = sim, isDemo = true, status = null, online = false, lastErr = "";
+let detections = JSON.parse(localStorage.getItem("ctg.detections") || "[]");
+let seen = { source:"", lastId:0 };
+const save = () => localStorage.setItem("ctg.detections", JSON.stringify(detections.slice(-500)));
+
+function ingest(st) {
+  const src = isDemo ? "demo" : backend.base;
+  if (seen.source !== src || st.uptime_ms < (seen.uptime || 0)) { seen = { source:src, lastId:0 }; } // source changed or device rebooted
+  seen.uptime = st.uptime_ms;
+  const wallNow = Date.now();
+  for (const e of st.events) {
+    if (e.id <= seen.lastId) continue;
+    seen.lastId = e.id;
+    if (["motion","tug","test"].includes(e.kind))
+      detections.push({ ts: wallNow - (st.uptime_ms - e.t), kind:e.kind, value:e.value, src: isDemo ? "demo" : "device" });
+  }
+  save();
+}
+
+/* ---------- Polling ---------- */
+async function poll() {
+  try { status = await backend.status(); online = true; lastErr = ""; ingest(status); }
+  catch (e) { online = false; lastErr = String(e); }
+  render();
+}
+setInterval(poll, 500); poll();
+
+async function send(path, p = {}) {
+  try { status = await backend.cmd(path, p); ingest(status); render(); } catch (e) { lastErr = String(e); }
+}
+
+/* ---------- Rendering ---------- */
+const fmtTime = ts => new Date(ts).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+function render() {
+  const c = $("#conn");
+  c.textContent = online ? (isDemo ? "demo" : "connected") : "offline";
+  c.className = "pill " + (online ? "ok" : "bad");
+  document.body.classList.toggle("burst", !!(status && status.bursting));
+  document.querySelectorAll(".demo-only").forEach(e => e.classList.toggle("hidden", !isDemo));
+  $("#demoHint").classList.toggle("hidden", !isDemo);
+  document.querySelectorAll(".cat").forEach(e => e.style.pointerEvents = isDemo ? "auto" : "none");
+  if (!status) return;
+  $("#sDist").textContent = status.distance_cm < 0 ? "–" : status.distance_cm;
+  $("#sVib").textContent = status.vibration.toFixed(2);
+  $("#sState").textContent = status.bursting ? "BURST" : status.armed ? "armed" : "disarmed";
+  const midnight = new Date().setHours(0,0,0,0);
+  $("#sToday").textContent = detections.filter(d => d.ts >= midnight && d.kind !== "test").length;
+  $("#bArm").textContent = status.armed ? "Disarm" : "Arm";
+  $("#bArm").classList.toggle("on", status.armed);
+  const tx = 300 + status.threshold_cm * 3.5;
+  $("#thr").setAttribute("x1", tx); $("#thr").setAttribute("x2", tx);
+  $("#thrLabel").setAttribute("x", tx); $("#thrLabel").textContent = status.threshold_cm + " cm";
+  $("#thrVal").textContent = status.threshold_cm;
+  if (document.activeElement !== $("#thrIn")) $("#thrIn").value = status.threshold_cm;
+  document.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("on", MODES[b.dataset.m] === status.mode));
+  const on = status.bursting && Math.floor(Date.now() / 100) % 2 === 0 && status.mode !== "night";
+  document.querySelectorAll("#pixels,.px").forEach(p => p.setAttribute("fill", on ? "#fff" : "#222"));
+  renderLog(); renderDiag();
+}
+function renderLog() {
+  if ($("#tab-log").classList.contains("hidden")) return;
+  const list = detections.slice().reverse().slice(0, 100);
+  $("#log").innerHTML = list.map(d =>
+    `<li><span class="k-${d.kind}">${d.kind === "motion" ? "Cat near tree" : d.kind === "tug" ? "Branch tug" : "Test burst"}${d.kind === "motion" ? " (" + d.value + " cm)" : ""}</span><span>${new Date(d.ts).toLocaleDateString([], {month:"short", day:"numeric"})} ${fmtTime(d.ts)}</span></li>`
+  ).join("") || "<li style='color:var(--mut)'>No detections yet.</li>";
+  const buckets = Array(24).fill(0), since = Date.now() - 864e5;
+  detections.filter(d => d.ts >= since && d.kind !== "test").forEach(d => buckets[new Date(d.ts).getHours()]++);
+  const max = Math.max(1, ...buckets);
+  $("#hours").innerHTML = buckets.map((n, h) =>
+    `<rect x="${h*20}" y="${70 - n/max*65}" width="16" height="${n/max*65}" fill="#38bdf8"/><text x="${h*20+8}" y="86" font-size="9" fill="#8a9aa5" text-anchor="middle">${h}</text>`).join("");
+}
+function renderDiag() {
+  if ($("#tab-diag").classList.contains("hidden")) return;
+  const bb = $("#scene").getBoundingClientRect();
+  $("#diag").textContent = [
+    `viewport: ${innerWidth}x${innerHeight}  DPR: ${devicePixelRatio}`,
+    `touch: ${"ontouchstart" in window}  pointer events: ${"PointerEvent" in window}`,
+    `horizontal overflow: ${document.documentElement.scrollWidth > innerWidth}`,
+    `svg box: ${Math.round(bb.width)}x${Math.round(bb.height)}`,
+    `source: ${isDemo ? "demo simulator" : backend.base}`,
+    `online: ${online}  last error: ${lastErr || "none"}`,
+    `stored detections: ${detections.length}`,
+  ].join("\n");
+}
+
+/* ---------- Events ---------- */
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["live","log","settings","diag"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  render();
+});
+$("#bArm").onclick = () => send("arm", { on: status.armed ? 0 : 1 });
+$("#bTest").onclick = () => send("test");
+$("#bTug").onclick = () => { sim.tug = 0.6; };
+$("#thrIn").oninput = e => send("threshold", { cm: +e.target.value });
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => send("mode", { m: +b.dataset.m }));
+$("#bClear").onclick = () => { detections = []; save(); render(); };
+
+function setSource(demo, base) {
+  isDemo = demo; backend = demo ? sim : new DeviceBackend(base); status = null;
+  $("#mDemo").classList.toggle("on", demo); $("#mDevice").classList.toggle("on", !demo);
+  $("#deviceBox").classList.toggle("hidden", demo);
+  poll();
+}
+$("#mDemo").onclick = () => setSource(true);
+$("#mDevice").onclick = () => { $("#ip").value = localStorage.getItem("ctg.ip") || ""; setSource(false, ""); $("#deviceBox").classList.remove("hidden"); };
+$("#bConnect").onclick = () => {
+  const ip = $("#ip").value.trim(); if (!ip) return;
+  localStorage.setItem("ctg.ip", ip);
+  setSource(false, "http://" + ip);
+};
+
+/* Drag cats (pointer events on inline SVG) */
+const svg = $("#scene");
+document.querySelectorAll(".cat").forEach((g, i) => {
+  g.addEventListener("pointerdown", e => {
+    if (!isDemo) return;
+    g.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const x = Math.min(780, Math.max(290, pt.matrixTransform(svg.getScreenCTM().inverse()).x));
+      g.setAttribute("transform", `translate(${x},380)`); sim.cats[i].x = x;
+    };
+    const up = () => { g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", up); };
+    g.addEventListener("pointermove", move); g.addEventListener("pointerup", up);
+  });
+});
+
+/* Served from the Arduino itself (http, same origin): auto-connect to the device */
+if (location.protocol === "http:" && !["localhost","127.0.0.1",""].includes(location.hostname)
+    && !location.hostname.endsWith("github.io")) {
+  setSource(false, location.origin);
+}
+</script>
+</body>
+</html>
