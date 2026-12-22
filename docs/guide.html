@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cat Tree Guard – Setup &amp; Assembly Guide</title>
+<style>
+  :root { --bg:#0f1417; --card:#192127; --fg:#e8eef2; --mut:#8a9aa5; --acc:#38bdf8; --warn:#fbbf24; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; background:var(--bg); color:var(--fg);
+         font:16px/1.5 -apple-system, system-ui, sans-serif;
+         padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  main { max-width:780px; margin:0 auto; padding:12px; }
+  h1 { font-size:22px; margin:6px 0; } h2 { font-size:18px; margin:0 0 8px; color:var(--acc); }
+  a { color:var(--acc); }
+  .card { background:var(--card); border-radius:14px; padding:14px; margin:12px 0; }
+  .tabs { display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:6px; }
+  .tabs a { flex:0 0 auto; background:#26313a; color:var(--fg); text-decoration:none; padding:6px 14px; border-radius:999px; font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; display:block; overflow-x:auto; }
+  td, th { text-align:left; padding:6px 8px; border-bottom:1px solid #26313a; white-space:nowrap; }
+  code, pre { background:#0b1013; border-radius:6px; font-size:13px; }
+  code { padding:1px 5px; } pre { padding:10px; overflow-x:auto; }
+  .warn { border-left:4px solid var(--warn); padding-left:10px; color:#fde68a; }
+  svg { width:100%; height:auto; display:block; background:#12202a; border-radius:12px; }
+  ol, ul { padding-left:20px; margin:6px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>🐈‍⬛ Cat Tree Guard – Setup &amp; Assembly</h1>
+<p style="color:var(--mut)">About 45 minutes. No soldering. <a href="./">← Back to the app</a></p>
+<nav class="tabs">
+  <a href="#parts">1 Parts</a><a href="#chain">2 Qwiic chain</a><a href="#fan">3 Fan wiring</a><a href="#ide">4 Arduino IDE</a>
+  <a href="#flash">5 Upload</a><a href="#connect">6 Connect UI</a><a href="#place">7 Place &amp; tune</a><a href="#fix">Fixes</a>
+</nav>
+
+<section class="card" id="parts">
+<h2>1. Parts</h2>
+<table>
+<tr><th>Part</th><th>Role</th></tr>
+<tr><td>Arduino UNO R4 WiFi</td><td>Brain, WiFi, web API</td></tr>
+<tr><td>Modulino Distance</td><td>Detects a cat approaching</td></tr>
+<tr><td>Modulino Movement</td><td>Detects branch tugs (vibration)</td></tr>
+<tr><td>Modulino Knob</td><td>Adjust trigger distance</td></tr>
+<tr><td>Modulino Buttons</td><td>A arm/disarm · B test · C mode</td></tr>
+<tr><td>Modulino Pixels</td><td>Strobe</td></tr>
+<tr><td>Modulino Buzzer</td><td>Chirp</td></tr>
+<tr><td>5V relay module <em>or</em> N-MOSFET module</td><td>Switches the fan</td></tr>
+<tr><td>USB fan + USB power source</td><td>Air burst</td></tr>
+<tr><td>Qwiic cables, jumper wires, USB-C cable</td><td>Connections</td></tr>
+</table>
+</section>
+
+<section class="card" id="chain">
+<h2>2. Connect the Qwiic chain</h2>
+<svg viewBox="0 0 640 300" role="img" aria-label="Qwiic chain diagram">
+  <g font-size="13" fill="#e8eef2" text-anchor="middle">
+    <rect x="10" y="110" width="110" height="80" rx="8" fill="#0e7490"/><text x="65" y="145">UNO R4</text><text x="65" y="163">WiFi</text>
+    <rect x="150" y="120" width="80" height="60" rx="8" fill="#475569"/><text x="190" y="155">Distance</text>
+    <rect x="260" y="120" width="80" height="60" rx="8" fill="#475569"/><text x="300" y="155">Movement</text>
+    <rect x="370" y="120" width="80" height="60" rx="8" fill="#475569"/><text x="410" y="155">Knob</text>
+    <rect x="480" y="120" width="70" height="60" rx="8" fill="#475569"/><text x="515" y="155">Buttons</text>
+    <rect x="260" y="220" width="80" height="60" rx="8" fill="#475569"/><text x="300" y="255">Pixels</text>
+    <rect x="370" y="220" width="80" height="60" rx="8" fill="#475569"/><text x="410" y="255">Buzzer</text>
+    <g stroke="#facc15" stroke-width="3" fill="none">
+      <line x1="120" y1="150" x2="150" y2="150"/><line x1="230" y1="150" x2="260" y2="150"/>
+      <line x1="340" y1="150" x2="370" y2="150"/><line x1="450" y1="150" x2="480" y2="150"/>
+      <path d="M515,180 Q515,200 450,250"/><line x1="370" y1="250" x2="340" y2="250"/>
+    </g>
+    <text x="320" y="40" fill="#8a9aa5">Daisy-chain: UNO Qwiic → each module in turn</text>
+  </g>
+</svg>
+<ol>
+  <li>Plug a Qwiic cable into the UNO R4 WiFi's Qwiic connector.</li>
+  <li>Chain the modules end to end — each has two Qwiic ports, so order doesn't matter electrically.</li>
+  <li>Qwiic is polarized; the connectors only fit one way. Don't force them.</li>
+</ol>
+<p>Each Modulino has a unique default I²C address, so no configuration is needed.</p>
+</section>
+
+<section class="card" id="fan">
+<h2>3. Wire the fan switch (pin D7)</h2>
+<p class="warn">Only switch the 5V line of a <b>USB</b> fan. Never wire mains voltage to these modules. Unplug everything while wiring.</p>
+<h3>Option A – 5V relay module</h3>
+<table>
+<tr><th>Relay pin</th><th>Connects to</th></tr>
+<tr><td>VCC</td><td>UNO 5V</td></tr><tr><td>GND</td><td>UNO GND</td></tr><tr><td>IN</td><td>UNO D7</td></tr>
+<tr><td>COM + NO</td><td>In series with the fan's red (+5V) wire</td></tr>
+</table>
+<h3>Option B – N-MOSFET module</h3>
+<table>
+<tr><th>Module pin</th><th>Connects to</th></tr>
+<tr><td>SIG / GATE</td><td>UNO D7</td></tr><tr><td>GND</td><td>UNO GND <em>and</em> USB supply GND</td></tr>
+<tr><td>Load −</td><td>Fan black (GND) wire</td></tr><tr><td>Load +</td><td>USB supply +5V</td></tr>
+</table>
+<p>Power the fan from its own USB charger/power bank, not the UNO's 5V pin. Use a USB breakout or a cut-open spare USB cable to reach the red/black wires.</p>
+</section>
+
+<section class="card" id="ide">
+<h2>4. Set up Arduino IDE 2</h2>
+<ol>
+  <li>Install <a href="https://www.arduino.cc/en/software">Arduino IDE 2</a>.</li>
+  <li>Plug the UNO R4 WiFi into your computer with USB-C.</li>
+  <li><b>Tools → Board → Boards Manager</b>: install <b>Arduino UNO R4 Boards</b>, then select <b>Arduino UNO R4 WiFi</b> and the right port.</li>
+  <li><b>Tools → Manage Libraries</b>: install <b>Arduino_Modulino</b> (accept dependencies). <code>WiFiS3</code> comes with the board package.</li>
+</ol>
+</section>
+
+<section class="card" id="flash">
+<h2>5. Configure and upload</h2>
+<ol>
+  <li>Download the repo (<a href="https://github.com/vespman/cat-tree-guard">GitHub</a> → Code → ZIP) and open <code>firmware/CatTreeGuard/CatTreeGuard.ino</code>.</li>
+  <li>Copy <code>secrets.h.example</code> to <code>secrets.h</code> in the same folder and set:
+<pre>#define WIFI_SSID "your-network"
+#define WIFI_PASS "your-password"
+#define UI_URL "https://vespman.github.io/cat-tree-guard/"</pre></li>
+  <li>Click <b>Upload</b>.</li>
+  <li>Open <b>Tools → Serial Monitor</b> at <b>115200 baud</b>. After the dots you'll see <code>Open http://192.168.x.x</code>. Note that address.</li>
+</ol>
+<p>The UNO R4 WiFi only supports 2.4 GHz networks.</p>
+</section>
+
+<section class="card" id="connect">
+<h2>6. Connect the web UI</h2>
+<ol>
+  <li>On a phone or laptop on the same WiFi, open <code>http://&lt;the IP from Serial Monitor&gt;/</code> (type <b>http</b>, not https).</li>
+  <li>The board loads this app from GitHub Pages and connects automatically — the badge turns <b>connected</b>.</li>
+  <li>Press <b>Test burst</b>: the fan runs, pixels strobe and the buzzer chirps. A "Test burst" entry appears in <b>Detections</b>.</li>
+</ol>
+<p>Opening the Pages link directly (https) always runs the <b>demo</b> simulator, because browsers block https pages from calling http devices.</p>
+</section>
+
+<section class="card" id="place">
+<h2>7. Place and tune</h2>
+<ul>
+  <li>Put the sensor box at tree-trunk height, facing the area cats approach from. Aim the Distance sensor at open space, not at the tree.</li>
+  <li>Attach the Movement module firmly to a sturdy branch or the tree stand to catch tugs.</li>
+  <li>Aim the fan at the lower branches, 20–40 cm away.</li>
+  <li>Turn the <b>Knob</b> (or use the Settings slider) to set the trigger distance, 15–95 cm.</li>
+  <li><b>Buttons:</b> A arm/disarm · B test · C cycle <i>Full</i> (fan+strobe+chirp) / <i>Silent</i> (strobe only) / <i>Night</i> (fan only, no light or sound).</li>
+  <li>The guard waits 6 s after each burst before re-triggering.</li>
+</ul>
+</section>
+
+<section class="card" id="fix">
+<h2>Troubleshooting</h2>
+<table>
+<tr><th>Problem</th><th>Try</th></tr>
+<tr><td>Dots never stop</td><td>Wrong SSID/password, or a 5 GHz-only network</td></tr>
+<tr><td>Modulino not found / sketch hangs</td><td>Re-seat Qwiic cables; update Arduino_Modulino</td></tr>
+<tr><td>Fan always on/off</td><td>Check D7 wiring; some relay modules are active-low (invert HIGH/LOW in the sketch)</td></tr>
+<tr><td>Page says "Could not load UI"</td><td>Your phone needs internet to fetch the UI; check <code>UI_URL</code></td></tr>
+<tr><td>Constant false triggers</td><td>Lower the trigger distance; point the sensor away from the tree and walls</td></tr>
+<tr><td>Chrome won't open the IP</td><td>Use <b>http://</b> and the same WiFi network</td></tr>
+</table>
+</section>
+</main>
+</body>
+</html>
